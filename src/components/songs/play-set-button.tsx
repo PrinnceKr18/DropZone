@@ -6,7 +6,15 @@ import { Button } from "@/components/ui/button";
 import type { SongRowData } from "@/lib/music/types";
 import { usePlayer } from "@/stores/player";
 
-export function PlaySetButton({ songs, className }: { songs: SongRowData[]; className?: string }) {
+export function PlaySetButton({
+  songs,
+  source,
+  className,
+}: {
+  songs: SongRowData[];
+  source?: { slug: string; title: string };
+  className?: string;
+}) {
   const playSet = usePlayer((s) => s.playSet);
   const playableCount = songs.filter((s) => s.youtubeId).length;
   const disabled = playableCount === 0;
@@ -17,7 +25,7 @@ export function PlaySetButton({ songs, className }: { songs: SongRowData[]; clas
       size="xl"
       className={className}
       disabled={disabled}
-      onClick={() => playSet(songs)}
+      onClick={() => playSet(songs, { source })}
       title={disabled ? "No official videos linked for this set yet" : undefined}
     >
       <Play className="size-5 fill-current" aria-hidden />

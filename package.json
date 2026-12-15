@@ -20,7 +20,9 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "db:reset": "prisma migrate reset",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
@@ -48,6 +50,7 @@
     "@types/node": "^22.10.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
+    "@types/youtube": "^0.3.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "15.5.29",
     "eslint-config-prettier": "^10.1.0",
@@ -56,6 +59,7 @@
     "prisma": "6.19.3",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.16",
-    "typescript": "~5.9.3"
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.7"
   }
 }

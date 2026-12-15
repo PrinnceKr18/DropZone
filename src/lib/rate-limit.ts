@@ -24,6 +24,7 @@ function limiter(prefix: string, requests: number, window: `${number} s` | `${nu
 export const limiters = {
   // instant search fires on every debounced keystroke — generous but bounded
   search: limiter("search", 60, "1 m"),
+  plays: limiter("plays", 30, "1 m"),
   // used in Phase 6
   roomRequest: limiter("room-request", 10, "1 m"),
 };

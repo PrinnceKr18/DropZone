@@ -19,9 +19,11 @@ type Props = {
   asSet?: boolean;
   startNumber?: number;
   label: string;
+  /** where this list lives — shown by the player and used by party mode */
+  source?: { slug: string; title: string };
 };
 
-export function SongTable({ songs, asSet = false, startNumber = 1, label }: Props) {
+export function SongTable({ songs, asSet = false, startNumber = 1, label, source }: Props) {
   const currentId = useCurrentSongId();
   const playSet = usePlayer((s) => s.playSet);
   const playNow = usePlayer((s) => s.playNow);
@@ -120,7 +122,9 @@ export function SongTable({ songs, asSet = false, startNumber = 1, label }: Prop
                   canPlay ? `Play ${song.title}` : `${song.title} — no official video linked yet`
                 }
                 disabled={!canPlay}
-                onClick={() => (asSet ? playSet(songs, i) : playNow(song))}
+                onClick={() =>
+                  asSet ? playSet(songs, { startId: song.id, source }) : playNow(song)
+                }
               >
                 <Play className="size-4 fill-current" />
               </IconButton>

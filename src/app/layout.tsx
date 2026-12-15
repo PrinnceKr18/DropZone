@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Anton, Inter } from "next/font/google";
 
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
+import { PlayerDock } from "@/components/player/player-dock";
+import { PlayerEngine } from "@/components/player/player-engine";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { siteConfig } from "@/lib/site";
@@ -49,6 +51,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
         </main>
         <SiteFooter />
+        <PlayerEngine />
+        <PlayerDock />
         <MobileTabBar />
       </body>
     </html>

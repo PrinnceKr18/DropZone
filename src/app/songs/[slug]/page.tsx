@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { MonitorPlay } from "lucide-react";
 import { notFound } from "next/navigation";
 
 import { JsonLd } from "@/components/seo/json-ld";
 import { PlaySetButton } from "@/components/songs/play-set-button";
 import { SongTable } from "@/components/songs/song-table";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { getAllSetSlugs, getSetBySlug } from "@/lib/queries/lists";
 import { siteConfig } from "@/lib/site";
 import { formatDuration } from "@/lib/utils";
@@ -127,7 +129,14 @@ export default async function SetPage({ params }: Props) {
             </div>
           )}
         </dl>
-        <PlaySetButton songs={set.songs} className="mt-6" />
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <PlaySetButton songs={set.songs} source={{ slug: set.slug, title: set.title }} />
+          <Button asChild variant="outline" size="xl">
+            <Link href={`/set/${set.slug}`}>
+              <MonitorPlay aria-hidden /> Party mode
+            </Link>
+          </Button>
+        </div>
       </header>
 
       <div className="mt-10">
@@ -136,13 +145,18 @@ export default async function SetPage({ params }: Props) {
             No songs match this mix yet — check back soon.
           </p>
         ) : (
-          <SongTable songs={set.songs} asSet label={`${set.title} tracklist`} />
+          <SongTable
+            songs={set.songs}
+            asSet
+            label={`${set.title} tracklist`}
+            source={{ slug: set.slug, title: set.title }}
+          />
         )}
       </div>
 
       {set.songs.length > 8 && (
         <div className="mt-10 flex justify-center">
-          <PlaySetButton songs={set.songs} />
+          <PlaySetButton songs={set.songs} source={{ slug: set.slug, title: set.title }} />
         </div>
       )}
     </div>
