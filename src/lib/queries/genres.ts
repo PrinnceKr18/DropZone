@@ -4,6 +4,7 @@ import { cache } from "react";
 import { db } from "@/lib/db";
 import { songFilterSchema } from "@/lib/music/filters";
 import type { GenreOption, SetCardData } from "@/lib/music/types";
+import { getUpcomingConcerts } from "./concerts";
 import { getAllSets } from "./lists";
 import { searchSongs } from "./songs";
 
@@ -68,27 +69,7 @@ export const getGenrePage = cache(async (slug: string) => {
       orderBy: { _count: { songId: "desc" } },
       take: 6,
     }),
-    db.concert.findMany({
-      where: {
-        endsAt: { gt: new Date() },
-        status: { not: "CANCELLED" },
-        genres: { some: { genreId: { in: genreIds } } },
-      },
-      orderBy: { startsAt: "asc" },
-      take: 6,
-      select: {
-        id: true,
-        slug: true,
-        title: true,
-        startsAt: true,
-        priceMin: true,
-        priceMax: true,
-        status: true,
-        isDemo: true,
-        venue: { select: { name: true, city: true } },
-        artists: { orderBy: { headliner: "desc" }, select: { artist: { select: { name: true } } } },
-      },
-    }),
+    getUpcomingConcerts({ genreIds, take: 6, includeCancelled: false }),
     getAllSets(),
   ]);
 

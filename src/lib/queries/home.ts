@@ -31,29 +31,4 @@ export async function getTrendingSets(take = 6) {
   }));
 }
 
-export async function getUpcomingConcerts(take = 6) {
-  return db.concert.findMany({
-    take,
-    // past events auto-hide: anything that has ended is excluded
-    where: { endsAt: { gt: new Date() }, status: { not: "CANCELLED" } },
-    orderBy: { startsAt: "asc" },
-    select: {
-      id: true,
-      slug: true,
-      title: true,
-      startsAt: true,
-      priceMin: true,
-      priceMax: true,
-      status: true,
-      isDemo: true,
-      venue: { select: { name: true, city: true } },
-      artists: {
-        orderBy: { headliner: "desc" },
-        select: { artist: { select: { name: true } } },
-      },
-    },
-  });
-}
-
 export type TrendingSet = Awaited<ReturnType<typeof getTrendingSets>>[number];
-export type UpcomingConcert = Awaited<ReturnType<typeof getUpcomingConcerts>>[number];

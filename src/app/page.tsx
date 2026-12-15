@@ -1,15 +1,19 @@
 import Link from "next/link";
 
-import { ConcertCard } from "@/components/concerts/concert-card";
+import { NearYou } from "@/components/concerts/near-you";
 import { Hero } from "@/components/home/hero";
 import { SetCard } from "@/components/sets/set-card";
-import { getTrendingSets, getUpcomingConcerts } from "@/lib/queries/home";
+import { getUpcomingConcerts } from "@/lib/queries/concerts";
+import { getTrendingSets } from "@/lib/queries/home";
 
 // ISR: rebuild at most hourly
 export const revalidate = 3600;
 
 export default async function HomePage() {
-  const [sets, concerts] = await Promise.all([getTrendingSets(), getUpcomingConcerts()]);
+  const [sets, concerts] = await Promise.all([
+    getTrendingSets(),
+    getUpcomingConcerts({ take: 40, includeCancelled: false }),
+  ]);
 
   return (
     <>
@@ -29,16 +33,7 @@ export default async function HomePage() {
       </section>
 
       <section aria-labelledby="concerts" className="mx-auto mt-16 max-w-6xl px-4">
-        <SectionHeader id="concerts" title="Upcoming concerts" href="/concerts" />
-        {concerts.length === 0 ? (
-          <EmptyState>No upcoming concerts.</EmptyState>
-        ) : (
-          <div className="grid gap-3 md:grid-cols-2">
-            {concerts.map((c) => (
-              <ConcertCard key={c.id} concert={c} />
-            ))}
-          </div>
-        )}
+        <NearYou concerts={concerts} />
       </section>
     </>
   );

@@ -1,21 +1,36 @@
 import Link from "next/link";
 import { MapPin } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
-import type { UpcomingConcert } from "@/lib/queries/home";
-import { formatIST, formatPriceRange } from "@/lib/utils";
+import { formatDayShort, formatEventTime, IST_TZ } from "@/lib/concerts/dates";
+import type { ConcertListItem } from "@/lib/concerts/types";
+import { VENUE_TYPE_LABELS } from "@/lib/concerts/types";
+import { cn, formatPriceRange } from "@/lib/utils";
+import { StatusBadges } from "./status-badges";
 
-const dayFmt = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit" });
-const monFmt = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", month: "short" });
+const dayFmt = new Intl.DateTimeFormat("en-IN", { timeZone: IST_TZ, day: "2-digit" });
+const monFmt = new Intl.DateTimeFormat("en-IN", { timeZone: IST_TZ, month: "short" });
 
-export function ConcertCard({ concert }: { concert: UpcomingConcert }) {
+type CardConcert = Pick<
+  ConcertListItem,
+  "slug" | "title" | "startsAt" | "priceMin" | "priceMax" | "status" | "isDemo" | "artists"
+> & {
+  venue: Pick<ConcertListItem["venue"], "name" | "city"> & {
+    type?: ConcertListItem["venue"]["type"];
+  };
+};
+
+export function ConcertCard({ concert }: { concert: CardConcert }) {
   const price = formatPriceRange(concert.priceMin, concert.priceMax);
+  const cancelled = concert.status === "CANCELLED";
   return (
     <Link
       href={`/concerts/${concert.slug}`}
-      className="flex gap-4 rounded-xl border border-border bg-card p-4 transition-colors hover:border-neon-cyan/60"
+      className={cn(
+        "flex gap-4 rounded-xl border border-border bg-card p-4 transition-colors hover:border-neon-cyan/60",
+        cancelled && "opacity-60",
+      )}
     >
-      <div className="grid w-14 shrink-0 place-items-center rounded-lg bg-secondary py-2 text-center">
+      <div className="grid w-14 shrink-0 place-items-center self-start rounded-lg bg-secondary py-2 text-center">
         <span className="font-display text-2xl leading-none">
           {dayFmt.format(concert.startsAt)}
         </span>
@@ -25,19 +40,25 @@ export function ConcertCard({ concert }: { concert: UpcomingConcert }) {
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-1.5">
-          {concert.status === "SOLD_OUT" && <Badge variant="danger">Sold out</Badge>}
-          {concert.status === "FEW_LEFT" && <Badge variant="warning">Few left</Badge>}
-          {concert.isDemo && <Badge variant="demo">Demo</Badge>}
+          <StatusBadges status={concert.status} isDemo={concert.isDemo} />
         </div>
-        <p className="mt-1 truncate font-semibold">{concert.title}</p>
+        <p className={cn("mt-1 truncate font-semibold", cancelled && "line-through")}>
+          {concert.title}
+        </p>
         <p className="truncate text-sm text-muted-foreground">
-          {concert.artists.map((a) => a.artist.name).join(" · ")}
+          {concert.artists.map((a) => a.name).join(" · ")}
         </p>
         <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-          <MapPin className="size-3" aria-hidden />
-          {concert.venue.name}, {concert.venue.city} · {formatIST(concert.startsAt)}
+          <MapPin className="size-3 shrink-0" aria-hidden />
+          <span className="truncate">
+            {concert.venue.name}, {concert.venue.city}
+            {concert.venue.type && ` · ${VENUE_TYPE_LABELS[concert.venue.type]}`}
+          </span>
         </p>
-        {price && <p className="mt-1 text-xs font-medium text-neon-cyan">{price}</p>}
+        <p className="mt-1 text-xs text-muted-foreground">
+          {formatDayShort.format(concert.startsAt)} · {formatEventTime.format(concert.startsAt)} IST
+          {price && <span className="ml-2 font-medium text-neon-cyan">{price}</span>}
+        </p>
       </div>
     </Link>
   );

@@ -1,30 +1,11 @@
 import { z } from "zod";
 
+import { csv, optInt, parseLenient, SLUG } from "@/lib/validation";
+
 import { ERAS, LANGUAGES, MOODS, SORTS } from "./constants";
 
 // Client-safe: the schema is shared by the browser UI (URL ↔ state), the API route,
 // and SmartList.filter validation.
-
-const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-
-/** Accepts "a,b" or ["a","b"] (repeated query params) and returns a de-duplicated array. */
-function csv<T extends z.ZodType<string, string>>(item: T, max = 20) {
-  return z
-    .union([z.string(), z.array(z.string())])
-    .optional()
-    .transform((v) => {
-      if (v == null) return [];
-      const parts = (Array.isArray(v) ? v : [v]).flatMap((s) => s.split(","));
-      return [...new Set(parts.map((s) => s.trim()).filter(Boolean))];
-    })
-    .pipe(z.array(item).max(max));
-}
-
-const optInt = (min: number, max: number) =>
-  z.preprocess(
-    (v) => (v === "" || v == null ? undefined : v),
-    z.coerce.number().int().min(min).max(max).optional(),
-  );
 
 export const songFilterSchema = z.object({
   q: z
@@ -55,24 +36,7 @@ export const smartListFilterSchema = songFilterSchema.omit({ q: true, sort: true
 export function parseSongFilter(
   input: URLSearchParams | Record<string, string | string[] | undefined>,
 ): SongFilter {
-  const record: Record<string, string | string[]> = {};
-  if (input instanceof URLSearchParams) {
-    for (const key of new Set(input.keys())) {
-      const all = input.getAll(key);
-      record[key] = all.length > 1 ? all : (all[0] ?? "");
-    }
-  } else {
-    for (const [k, v] of Object.entries(input)) if (v != null) record[k] = v;
-  }
-  // Invalid fields are dropped one by one (e.g. a half-typed "yearMin=19"), keeping the rest.
-  for (let attempt = 0; attempt < 12; attempt++) {
-    const parsed = songFilterSchema.safeParse(record);
-    if (parsed.success) return parsed.data;
-    const bad = new Set(parsed.error.issues.map((i) => String(i.path[0])));
-    if (bad.size === 0) break;
-    for (const key of bad) delete record[key];
-  }
-  return songFilterSchema.parse({});
+  return parseLenient(songFilterSchema, input);
 }
 
 /** Serialise a filter back to a compact query string (omits defaults/empties). */

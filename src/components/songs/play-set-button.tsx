@@ -9,10 +9,14 @@ import { usePlayer } from "@/stores/player";
 export function PlaySetButton({
   songs,
   source,
+  label = "Play as a set",
+  variant = "neon",
   className,
 }: {
   songs: SongRowData[];
   source?: { slug: string; title: string };
+  label?: string;
+  variant?: "neon" | "outline";
   className?: string;
 }) {
   const playSet = usePlayer((s) => s.playSet);
@@ -21,7 +25,7 @@ export function PlaySetButton({
 
   return (
     <Button
-      variant="neon"
+      variant={variant}
       size="xl"
       className={className}
       disabled={disabled}
@@ -29,7 +33,7 @@ export function PlaySetButton({
       title={disabled ? "No official videos linked for this set yet" : undefined}
     >
       <Play className="size-5 fill-current" aria-hidden />
-      Play as a set
+      {label}
       {!disabled && playableCount < songs.length && (
         <span className="text-xs normal-case opacity-80">
           ({playableCount}/{songs.length})
