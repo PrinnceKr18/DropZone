@@ -1,0 +1,453 @@
+// DROPZONE — Prisma schema
+// Neon: DATABASE_URL = pooled (runtime), DIRECT_URL = unpooled (migrations)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ─────────────────────────── Enums ───────────────────────────
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum Mood {
+  HYPE
+  HAPPY
+  ROMANTIC
+  CHILL
+  SAD
+  HEARTBREAK
+  MOTIVATIONAL
+  NOSTALGIC
+  SPIRITUAL
+  FEEL_GOOD
+  DARK
+}
+
+enum Language {
+  HINDI
+  PUNJABI
+  ENGLISH
+  OTHER
+}
+
+enum SongTag {
+  NEW
+  OG
+  TRENDING
+}
+
+enum ConcertStatus {
+  UPCOMING
+  FEW_LEFT
+  SOLD_OUT
+  CANCELLED
+}
+
+enum VenueType {
+  STADIUM
+  ARENA
+  CLUB
+  COLLEGE_FEST
+  OPEN_AIR
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  PLAYED
+}
+
+// ─────────────────────── Auth.js (Phase 5) ───────────────────────
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  role          Role      @default(USER)
+  city          String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts    Account[]
+  sessions    Session[]
+  follows     Follow[]
+  likes       Like[]
+  savedSets   SavedSet[]
+  plays       PlayEvent[]
+  hostedRooms Room[]
+}
+
+model Account {
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+}
+
+model Session {
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@id([identifier, token])
+}
+
+// ─────────────────────────── Music ───────────────────────────
+
+model Artist {
+  id     String   @id @default(cuid())
+  slug   String   @unique
+  name   String
+  bio    String
+  image  String?
+  genres String[]
+
+  songs    SongArtist[]
+  concerts ConcertArtist[]
+  follows  Follow[]
+
+  @@index([name])
+}
+
+model Song {
+  id           String    @id @default(cuid())
+  title        String
+  /// null until an official upload is linked (admin panel / seed overrides)
+  youtubeId    String?   @unique
+  movie        String?
+  durationSec  Int
+  hookStartSec Int       @default(0)
+  hookEndSec   Int?
+  year         Int
+  bpm          Int
+  /// 1–10, used with BPM for smart set ordering (warm-up → peak → cool-down)
+  energy       Int       @default(5)
+  /// many moods per song; the first is the "primary" mood shown on the row
+  moods        Mood[]
+  language     Language
+  tags         SongTag[]
+  playCount    Int       @default(0)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  artists   SongArtist[]
+  lists     ListSong[]
+  likes     Like[]
+  plays     PlayEvent[]
+  requests  RoomRequest[]
+  genres    SongGenre[]
+  occasions SongOccasion[]
+
+  @@index([year])
+  @@index([bpm])
+  @@index([language])
+  @@index([playCount])
+  @@index([title])
+}
+
+model SongArtist {
+  songId   String
+  artistId String
+  /// display order of credits on the song row
+  position Int    @default(0)
+
+  song   Song   @relation(fields: [songId], references: [id], onDelete: Cascade)
+  artist Artist @relation(fields: [artistId], references: [id], onDelete: Cascade)
+
+  @@id([songId, artistId])
+  @@index([artistId])
+}
+
+model List {
+  id         String   @id @default(cuid())
+  slug       String   @unique
+  title      String
+  intro      String
+  coverImage String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  songs   ListSong[]
+  savedBy SavedSet[]
+}
+
+model ListSong {
+  listId   String
+  songId   String
+  position Int
+
+  list List @relation(fields: [listId], references: [id], onDelete: Cascade)
+  song Song @relation(fields: [songId], references: [id], onDelete: Cascade)
+
+  @@id([listId, songId])
+  @@index([listId, position])
+  @@index([songId])
+}
+
+// ───────────────────── Genres & occasions ─────────────────────
+// Genres are data, not code: admins add / rename / merge them in the tag editor.
+
+model Genre {
+  id         String  @id @default(cuid())
+  slug       String  @unique
+  name       String
+  nameHi     String?
+  /// null = top-level genre; set = sub-genre
+  parentId   String?
+  /// hex colour for genre cards
+  color      String
+  coverImage String?
+  sortOrder  Int     @default(0)
+
+  parent   Genre?         @relation("GenreTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children Genre[]        @relation("GenreTree")
+  songs    SongGenre[]
+  concerts ConcertGenre[]
+
+  @@index([parentId])
+}
+
+model SongGenre {
+  songId  String
+  genreId String
+
+  song  Song  @relation(fields: [songId], references: [id], onDelete: Cascade)
+  genre Genre @relation(fields: [genreId], references: [id], onDelete: Cascade)
+
+  @@id([songId, genreId])
+  @@index([genreId])
+}
+
+model Occasion {
+  id        String  @id @default(cuid())
+  slug      String  @unique
+  name      String
+  nameHi    String?
+  sortOrder Int     @default(0)
+
+  songs SongOccasion[]
+}
+
+model SongOccasion {
+  songId     String
+  occasionId String
+
+  song     Song     @relation(fields: [songId], references: [id], onDelete: Cascade)
+  occasion Occasion @relation(fields: [occasionId], references: [id], onDelete: Cascade)
+
+  @@id([songId, occasionId])
+  @@index([occasionId])
+}
+
+/// Auto-generated list = a saved tag filter (e.g. punjabi-gym, 90s-romantic).
+/// Served at /songs/[slug] alongside curated Lists; slugs must not collide (checked in app + seed).
+model SmartList {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  title     String
+  intro     String
+  seoTitle  String
+  /// Zod-validated SmartListFilter: { genres?, moods?, occasions?, eras?, languages?, bpmMin?, bpmMax? }
+  filter    Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ────────────────────────── Concerts ──────────────────────────
+
+model Venue {
+  id       String    @id @default(cuid())
+  name     String
+  city     String
+  address  String
+  lat      Float
+  lng      Float
+  capacity Int?
+  type     VenueType
+
+  concerts Concert[]
+
+  @@unique([name, city])
+  @@index([city])
+}
+
+model Concert {
+  id        String        @id @default(cuid())
+  slug      String        @unique
+  title     String
+  startsAt  DateTime
+  endsAt    DateTime
+  venueId   String
+  posterUrl String?
+  /// INR, whole rupees
+  priceMin  Int?
+  priceMax  Int?
+  /// always an OFFICIAL seller URL — we never sell tickets ourselves
+  ticketUrl String
+  status    ConcertStatus @default(UPCOMING)
+  /// seed/sample data — rendered with a DEMO badge, never presented as real
+  isDemo    Boolean       @default(false)
+  /// which EventSource created it ("admin" now; external API later)
+  source    String        @default("admin")
+  sourceId  String?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  venue   Venue           @relation(fields: [venueId], references: [id], onDelete: Restrict)
+  artists ConcertArtist[]
+  genres  ConcertGenre[]
+
+  @@unique([source, sourceId])
+  @@index([startsAt])
+  @@index([endsAt])
+  @@index([venueId])
+  @@index([status])
+}
+
+model ConcertGenre {
+  concertId String
+  genreId   String
+
+  concert Concert @relation(fields: [concertId], references: [id], onDelete: Cascade)
+  genre   Genre   @relation(fields: [genreId], references: [id], onDelete: Cascade)
+
+  @@id([concertId, genreId])
+  @@index([genreId])
+}
+
+model ConcertArtist {
+  concertId String
+  artistId  String
+  headliner Boolean @default(true)
+
+  concert Concert @relation(fields: [concertId], references: [id], onDelete: Cascade)
+  artist  Artist  @relation(fields: [artistId], references: [id], onDelete: Cascade)
+
+  @@id([concertId, artistId])
+  @@index([artistId])
+}
+
+// ─────────────────────── User activity ───────────────────────
+
+/// Follow an artist OR a city (exactly one is set; enforced in Zod + app code)
+model Follow {
+  id        String   @id @default(cuid())
+  userId    String
+  artistId  String?
+  city      String?
+  createdAt DateTime @default(now())
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  artist Artist? @relation(fields: [artistId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, artistId])
+  @@unique([userId, city])
+  @@index([artistId])
+  @@index([city])
+}
+
+model Like {
+  userId    String
+  songId    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  song Song @relation(fields: [songId], references: [id], onDelete: Cascade)
+
+  @@id([userId, songId])
+  @@index([songId])
+}
+
+model SavedSet {
+  userId    String
+  listId    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  list List @relation(fields: [listId], references: [id], onDelete: Cascade)
+
+  @@id([userId, listId])
+}
+
+/// One row per play — powers "recently played", plays/day and top cities
+model PlayEvent {
+  id        String   @id @default(cuid())
+  songId    String
+  userId    String?
+  city      String?
+  createdAt DateTime @default(now())
+
+  song Song  @relation(fields: [songId], references: [id], onDelete: Cascade)
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+  @@index([songId])
+}
+
+// ──────────────────────── Party Room ────────────────────────
+
+model Room {
+  id        String   @id @default(cuid())
+  /// 6-letter join code (unambiguous alphabet)
+  code      String   @unique
+  hostId    String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  host     User          @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  requests RoomRequest[]
+
+  @@index([hostId])
+}
+
+model RoomRequest {
+  id        String        @id @default(cuid())
+  roomId    String
+  songId    String
+  guestName String
+  votes     Int           @default(1)
+  status    RequestStatus @default(PENDING)
+  createdAt DateTime      @default(now())
+
+  room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  song Song @relation(fields: [songId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, songId])
+  @@index([roomId, status, votes])
+}
