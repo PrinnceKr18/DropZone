@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // admin CSV import sends up to 1 MB of text through a server action (default limit 1 MB)
+  experimental: { serverActions: { bodySizeLimit: "2mb" } },
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [

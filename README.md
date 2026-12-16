@@ -39,6 +39,18 @@ Other scripts: `npm run build`, `npm run lint`, `npm run typecheck`, `npm run fo
 - The host plays music on their own device; **Play next** drops a request in after the current
   song and guests see "Now playing". Guests never get a player.
 
+## Admin panel (`/admin`)
+
+- Make yourself admin (works before your first sign-in too): `npm run admin:grant -- you@example.com`
+  (`--revoke` to undo). Non-admins get a 404 at `/admin`; every admin action re-checks the role
+  on the server.
+- Songs (YouTube autofill needs `YOUTUBE_API_KEY`; the hook setter works without it), artists,
+  sets with drag-and-drop ordering, concerts, venues, bulk tags, and CSV import
+  (preview first; all-or-nothing; on updates, blank cells keep the current value).
+- Saving refreshes the cached public pages immediately.
+- `npm run db:seed` wipes the catalogue, so once an admin exists it refuses unless you run
+  `SEED_RESET=1 npm run db:seed`.
+
 ## Seed data
 
 `prisma/seed-data/`:

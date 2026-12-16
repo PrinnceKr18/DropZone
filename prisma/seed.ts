@@ -101,6 +101,18 @@ async function main() {
   assertReferences();
   const youtubeIds = loadYoutubeIds();
 
+  // The seed WIPES the catalogue. Once someone has been made admin, the data is presumably
+  // being curated for real — refuse unless the reset is explicitly requested.
+  const admins = await prisma.user.count({ where: { role: "ADMIN" } });
+  if (admins > 0 && process.env.SEED_RESET !== "1") {
+    console.error(
+      "✋ This database has an admin account, so its catalogue may contain real edits.\n" +
+        "   The seed deletes all songs, sets, artists, concerts, venues and genres.\n" +
+        "   If you really want that, run:  SEED_RESET=1 npm run db:seed",
+    );
+    process.exit(1);
+  }
+
   console.log("🧹 clearing catalog, concerts and taxonomy…");
   await prisma.$transaction([
     prisma.concert.deleteMany(),

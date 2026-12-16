@@ -34,6 +34,8 @@ export const limiters = {
   roomVote: limiter("room-vote", 40, "1 m"),
   roomVoteIp: limiter("room-vote-ip", 400, "1 m"),
   roomRead: limiter("room-read", 120, "1 m"),
+  // admin writes, keyed by admin user id (CSV import counts as one)
+  admin: limiter("admin", 120, "1 m"),
 };
 
 export function clientKey(req: Request): string {
