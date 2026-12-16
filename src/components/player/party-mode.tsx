@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -7,18 +8,27 @@ import {
   ArrowLeft,
   ListMusic,
   Maximize,
+  Loader2,
   Minimize,
+  PartyPopper,
   Pause,
   Play,
   SkipBack,
   SkipForward,
 } from "lucide-react";
 
+import { startRoom } from "@/app/actions/rooms";
 import { Button } from "@/components/ui/button";
 import type { SongRowData } from "@/lib/music/types";
 import { cn, formatDuration } from "@/lib/utils";
+import { useHostRoom } from "@/stores/host-room";
 import { useCurrentSong, usePlayer } from "@/stores/player";
 import { SeekBar } from "./player-dock";
+
+// only hosts who open a room pay for the room UI (QR, realtime, host actions)
+const RoomHost = dynamic(() => import("@/components/rooms/room-host").then((m) => m.RoomHost), {
+  ssr: false,
+});
 
 type Props = { set: { slug: string; title: string; songs: SongRowData[] } | null };
 
@@ -38,6 +48,26 @@ export function PartyMode({ set }: Props) {
   const index = usePlayer((s) => s.index);
   const a = usePlayer.getState();
   const [isFullscreen, setFullscreen] = useState(false);
+  const roomCode = useHostRoom((s) => s.code);
+  const [showRoom, setShowRoom] = useState(true);
+  const [startingRoom, setStartingRoom] = useState(false);
+
+  useEffect(() => {
+    void useHostRoom.persist.rehydrate();
+  }, []);
+
+  async function toggleRoom() {
+    if (roomCode) return setShowRoom((v) => !v);
+    setStartingRoom(true);
+    const r = await startRoom({ title: set?.title ?? source?.title });
+    setStartingRoom(false);
+    if (r.ok) {
+      useHostRoom.getState().setCode(r.data.code);
+      setShowRoom(true);
+    } else if (r.error === "unauthenticated") {
+      router.push(`/signin?callbackUrl=${encodeURIComponent(window.location.pathname)}`);
+    }
+  }
 
   // Move the (single, persistent) video stage into the big centre slot while mounted.
   useEffect(() => {
@@ -114,6 +144,26 @@ export function PartyMode({ set }: Props) {
         <p className="min-w-0 flex-1 truncate font-display text-xl tracking-wider uppercase">
           {source?.title ?? set?.title ?? "Party mode"}
         </p>
+        <button
+          type="button"
+          onClick={() => void toggleRoom()}
+          disabled={startingRoom}
+          aria-pressed={Boolean(roomCode) && showRoom}
+          aria-label={
+            roomCode ? (showRoom ? "Hide party room" : "Show party room") : "Start a party room"
+          }
+          title={roomCode ? "Party room requests" : "Let guests request songs with a QR code"}
+          className={cn(
+            "grid size-10 place-items-center rounded-full bg-black/30 hover:bg-black/50",
+            roomCode && showRoom && "text-neon-pink",
+          )}
+        >
+          {startingRoom ? (
+            <Loader2 className="size-5 animate-spin" />
+          ) : (
+            <PartyPopper className="size-5" />
+          )}
+        </button>
         {thisSetLoaded && (
           <button
             type="button"
@@ -188,37 +238,47 @@ export function PartyMode({ set }: Props) {
               </button>
             </div>
 
-            {upNext.length > 0 && (
-              <section aria-labelledby="up-next" className="mt-6 min-h-0 overflow-y-auto">
-                <h2 id="up-next" className="text-sm tracking-widest text-neon-cyan">
-                  Up next
-                </h2>
-                <ol className="mt-2 space-y-1">
-                  {upNext.map((s, i) => (
-                    <li key={s.id}>
-                      <button
-                        type="button"
-                        onClick={() => a.jumpTo(index + 1 + i)}
-                        className="flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left hover:bg-white/10"
-                      >
-                        <span className="w-4 text-xs text-muted-foreground">{i + 1}</span>
-                        <span className="min-w-0 flex-1 truncate">
-                          {s.title}{" "}
-                          <span className="text-muted-foreground">
-                            · {s.artists.map((x) => x.name).join(", ")}
-                          </span>
-                        </span>
-                        <span className="text-xs text-muted-foreground tabular-nums">
-                          {formatDuration(s.durationSec)}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ol>
-              </section>
-            )}
+            {roomCode && showRoom
+              ? null
+              : upNext.length > 0 && (
+                  <section aria-labelledby="up-next" className="mt-6 min-h-0 overflow-y-auto">
+                    <h2 id="up-next" className="text-sm tracking-widest text-neon-cyan">
+                      Up next
+                    </h2>
+                    <ol className="mt-2 space-y-1">
+                      {upNext.map((s, i) => (
+                        <li key={s.id}>
+                          <button
+                            type="button"
+                            onClick={() => a.jumpTo(index + 1 + i)}
+                            className="flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left hover:bg-white/10"
+                          >
+                            <span className="w-4 text-xs text-muted-foreground">{i + 1}</span>
+                            <span className="min-w-0 flex-1 truncate">
+                              {s.title}{" "}
+                              <span className="text-muted-foreground">
+                                · {s.artists.map((x) => x.name).join(", ")}
+                              </span>
+                            </span>
+                            <span className="text-xs text-muted-foreground tabular-nums">
+                              {formatDuration(s.durationSec)}
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ol>
+                  </section>
+                )}
           </>
         ) : null}
+        {roomCode && showRoom && (
+          <section
+            aria-label="Party room"
+            className="mt-5 min-h-0 overflow-y-auto rounded-2xl bg-black/40 p-3 backdrop-blur"
+          >
+            <RoomHost code={roomCode} compact />
+          </section>
+        )}
       </div>
     </div>
   );

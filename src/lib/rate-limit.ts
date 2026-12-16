@@ -27,8 +27,13 @@ export const limiters = {
   plays: limiter("plays", 30, "1 m"),
   // likes / saves / follows, keyed by user id
   actions: limiter("actions", 60, "1 m"),
-  // used in Phase 6
+  // Party rooms. Guests at one venue often share a Wi-Fi IP, so the tight limits are per guest
+  // (cookie) and the per-IP ones are loose backstops against cookie-clearing scripts.
   roomRequest: limiter("room-request", 10, "1 m"),
+  roomRequestIp: limiter("room-request-ip", 120, "1 m"),
+  roomVote: limiter("room-vote", 40, "1 m"),
+  roomVoteIp: limiter("room-vote-ip", 400, "1 m"),
+  roomRead: limiter("room-read", 120, "1 m"),
 };
 
 export function clientKey(req: Request): string {

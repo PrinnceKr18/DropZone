@@ -169,13 +169,14 @@ model Song {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  artists   SongArtist[]
-  lists     ListSong[]
-  likes     Like[]
-  plays     PlayEvent[]
-  requests  RoomRequest[]
-  genres    SongGenre[]
-  occasions SongOccasion[]
+  artists      SongArtist[]
+  lists        ListSong[]
+  likes        Like[]
+  plays        PlayEvent[]
+  requests     RoomRequest[]
+  nowPlayingIn Room[]         @relation("RoomNowPlaying")
+  genres       SongGenre[]
+  occasions    SongOccasion[]
 
   @@index([year])
   @@index([bpm])
@@ -444,31 +445,55 @@ model PlayEvent {
 // ──────────────────────── Party Room ────────────────────────
 
 model Room {
-  id        String   @id @default(cuid())
+  id               String   @id @default(cuid())
   /// 6-letter join code (unambiguous alphabet)
-  code      String   @unique
-  hostId    String
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
+  code             String   @unique
+  title            String   @default("Party Room")
+  hostId           String
+  isActive         Boolean  @default(true)
+  /// rooms close automatically after this (no cleanup job needed)
+  expiresAt        DateTime
+  /// what the host is playing right now (shown to guests)
+  nowPlayingSongId String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
-  host     User          @relation(fields: [hostId], references: [id], onDelete: Cascade)
-  requests RoomRequest[]
+  host       User          @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  nowPlaying Song?         @relation("RoomNowPlaying", fields: [nowPlayingSongId], references: [id], onDelete: SetNull)
+  requests   RoomRequest[]
 
-  @@index([hostId])
+  @@index([hostId, isActive])
 }
 
 model RoomRequest {
-  id        String        @id @default(cuid())
-  roomId    String
-  songId    String
-  guestName String
-  votes     Int           @default(1)
-  status    RequestStatus @default(PENDING)
-  createdAt DateTime      @default(now())
+  id          String        @id @default(cuid())
+  roomId      String
+  songId      String
+  guestName   String
+  /// anonymous guest id (httpOnly cookie) of whoever asked first — used for per-guest caps
+  requestedBy String
+  /// denormalised count of RoomVote rows, kept in step inside transactions
+  votes       Int           @default(1)
+  status      RequestStatus @default(PENDING)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
 
-  room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
-  song Song @relation(fields: [songId], references: [id], onDelete: Cascade)
+  room     Room       @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  song     Song       @relation(fields: [songId], references: [id], onDelete: Cascade)
+  voteRows RoomVote[]
 
   @@unique([roomId, songId])
   @@index([roomId, status, votes])
+  @@index([roomId, requestedBy, status])
+}
+
+/// One vote per guest per request.
+model RoomVote {
+  requestId String
+  voterKey  String
+  createdAt DateTime @default(now())
+
+  request RoomRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@id([requestId, voterKey])
 }

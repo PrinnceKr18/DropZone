@@ -29,6 +29,16 @@ Other scripts: `npm run build`, `npm run lint`, `npm run typecheck`, `npm run fo
   (add `&includeDemo=1` outside production to include the demo concerts).
 - Local Postgres with a low connection cap: append `?connection_limit=3` to `DATABASE_URL` for `npm run build`.
 
+## Party rooms
+
+- `/room` → host signs in and starts a room (one open room per host; rooms close after 12 h).
+  Guests join at `/room/<CODE>` by QR code or link — no account, an anonymous httpOnly cookie
+  identifies them for one-vote-per-song and the 3-pending-requests cap.
+- Realtime: set the `PUSHER_*` keys for instant updates; without them clients poll every 4 s.
+  Pusher events carry no data — clients re-fetch `/api/rooms/<CODE>`.
+- The host plays music on their own device; **Play next** drops a request in after the current
+  song and guests see "Now playing". Guests never get a player.
+
 ## Seed data
 
 `prisma/seed-data/`:

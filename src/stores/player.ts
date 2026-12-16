@@ -58,6 +58,8 @@ type PlayerState = {
   playSet: (songs: SongRowData[], opts?: { startId?: string; source?: SetSource }) => void;
   playNow: (song: SongRowData) => void;
   enqueue: (song: SongRowData) => void;
+  /** put `song` right after the current one (moves it if it's already queued) */
+  playNext: (song: SongRowData) => void;
   removeAt: (i: number) => void;
   move: (from: number, to: number) => void;
   jumpTo: (i: number) => void;
@@ -161,6 +163,17 @@ export const usePlayer = create<PlayerState>()(
         if (queue.some((s) => s.id === song.id)) return;
         if (queue.length === 0) return get().playSet([song]);
         set({ queue: [...queue, song] });
+      },
+
+      playNext: (song) => {
+        if (!song.youtubeId) return;
+        const { queue, index } = get();
+        if (queue.length === 0 || index < 0) return get().playSet([song]);
+        if (queue[index]?.id === song.id) return;
+        const without = queue.filter((s) => s.id !== song.id);
+        const cur = queue[index]!;
+        const at = without.findIndex((s) => s.id === cur.id) + 1;
+        set({ queue: [...without.slice(0, at), song, ...without.slice(at)], index: at - 1 });
       },
 
       removeAt: (i) => {
