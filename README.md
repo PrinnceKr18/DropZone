@@ -18,6 +18,17 @@ npm run dev                      # http://localhost:3000
 
 Other scripts: `npm run build`, `npm run lint`, `npm run typecheck`, `npm run format`, `npm run db:studio`.
 
+## Accounts & email
+
+- `AUTH_SECRET` is required (`npx auth secret`). Google sign-in turns on when `AUTH_GOOGLE_ID/SECRET` are set
+  (callback: `<site>/api/auth/callback/google`).
+- Email magic links and concert alerts go through Resend. Without `RESEND_API_KEY` in development, the
+  sign-in link is printed to the server console instead.
+- Concert alerts: `vercel.json` runs `/api/cron/notify` daily at 09:00 IST with `Authorization: Bearer $CRON_SECRET`.
+  Preview without sending: `curl -H "Authorization: Bearer $CRON_SECRET" "localhost:3000/api/cron/notify?dryRun=1"`
+  (add `&includeDemo=1` outside production to include the demo concerts).
+- Local Postgres with a low connection cap: append `?connection_limit=3` to `DATABASE_URL` for `npm run build`.
+
 ## Seed data
 
 `prisma/seed-data/`:

@@ -28,6 +28,7 @@
     "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
+    "@auth/prisma-adapter": "2.11.3",
     "@prisma/client": "6.19.3",
     "@radix-ui/react-slot": "^1.5.3",
     "@upstash/ratelimit": "^2.2.4",
@@ -38,6 +39,7 @@
     "leaflet": "^1.9.4",
     "lucide-react": "^1.92.0",
     "next": "15.5.29",
+    "next-auth": "5.0.0-beta.32",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "server-only": "^0.0.1",

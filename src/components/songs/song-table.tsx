@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { Heart, ListPlus, Play } from "lucide-react";
+import { ListPlus, Play } from "lucide-react";
 
 import { Equalizer } from "@/components/home/equalizer";
+import { LikeButton } from "@/components/library/like-button";
 import { Badge } from "@/components/ui/badge";
 import { MOOD_LABELS, SONG_TAG_LABELS } from "@/lib/music/constants";
 import type { SongRowData } from "@/lib/music/types";
@@ -136,14 +137,7 @@ export function SongTable({ songs, asSet = false, startNumber = 1, label, source
               >
                 <ListPlus className="size-4" />
               </IconButton>
-              {/* Likes need an account — wired up in Phase 5 (Auth) */}
-              <IconButton
-                label={`Like ${song.title} (sign-in coming soon)`}
-                disabled
-                className="hidden sm:grid"
-              >
-                <Heart className="size-4" />
-              </IconButton>
+              <LikeButton songId={song.id} title={song.title} />
             </span>
           </div>
         );

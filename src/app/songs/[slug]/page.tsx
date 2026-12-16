@@ -4,6 +4,7 @@ import { MonitorPlay } from "lucide-react";
 import { notFound } from "next/navigation";
 
 import { JsonLd } from "@/components/seo/json-ld";
+import { SaveSetButton } from "@/components/library/save-set-button";
 import { PlaySetButton } from "@/components/songs/play-set-button";
 import { SongTable } from "@/components/songs/song-table";
 import { Badge } from "@/components/ui/badge";
@@ -136,6 +137,7 @@ export default async function SetPage({ params }: Props) {
               <MonitorPlay aria-hidden /> Party mode
             </Link>
           </Button>
+          {set.listId && <SaveSetButton listId={set.listId} />}
         </div>
       </header>
 

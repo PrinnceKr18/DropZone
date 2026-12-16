@@ -5,6 +5,7 @@ import { Suspense } from "react";
 
 import { ConcertBrowser } from "@/components/concerts/concert-browser";
 import { RememberCity } from "@/components/concerts/remember-city";
+import { FollowButton } from "@/components/library/follow-button";
 import { JsonLd } from "@/components/seo/json-ld";
 import { CITIES, cityBySlug } from "@/lib/concerts/cities";
 import { VENUE_TYPE_LABELS } from "@/lib/concerts/types";
@@ -71,12 +72,15 @@ export default async function CityConcertsPage({ params }: Props) {
         <h1 className="text-6xl leading-[0.9] md:text-8xl">
           Concerts in <span className="text-neon-gradient">{city.name}</span>
         </h1>
-        <RememberCity slug={city.slug} name={city.name} />
+        <div className="flex flex-wrap gap-2">
+          <RememberCity slug={city.slug} name={city.name} />
+          <FollowButton city={city.slug} name={city.name} />
+        </div>
       </div>
       <p className="mt-3 max-w-xl text-muted-foreground">
         {concerts.length > 0
           ? `${concerts.length} upcoming ${concerts.length === 1 ? "event" : "events"} in ${city.name} — Bollywood nights, Punjabi gigs, club takeovers and college fests.`
-          : `No upcoming concerts in ${city.name} yet. Check back soon — or follow the city to get an email when one is announced (coming soon).`}
+          : `No upcoming concerts in ${city.name} yet. Tap “Notify me” to get an email when one is announced.`}
       </p>
 
       {concerts.length > 0 && (

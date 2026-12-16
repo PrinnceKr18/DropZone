@@ -9,6 +9,7 @@ import { ConcertPoster } from "@/components/concerts/concert-poster";
 import { Countdown } from "@/components/concerts/countdown";
 import { EventActions } from "@/components/concerts/event-actions";
 import { StatusBadges } from "@/components/concerts/status-badges";
+import { FollowButton } from "@/components/library/follow-button";
 import { JsonLd } from "@/components/seo/json-ld";
 import { PlaySetButton } from "@/components/songs/play-set-button";
 import { citySlug } from "@/lib/concerts/cities";
@@ -250,6 +251,20 @@ export default async function ConcertPage({ params }: Props) {
               shareText={`${artistNames.join(", ")} · ${c.venue.city} · ${formatEventDate.format(c.startsAt)}`}
             />
           </div>
+
+          {!ended && (
+            <div className="mt-6">
+              <p className="text-sm text-muted-foreground">
+                Get an email when there are new shows:
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {c.artists.map((a) => (
+                  <FollowButton key={a.id} artistId={a.id} name={a.name} size="sm" />
+                ))}
+                <FollowButton city={citySlug(c.venue.city)} name={c.venue.city} size="sm" />
+              </div>
+            </div>
+          )}
 
           <div className="mt-6 rounded-xl border border-border bg-card p-4">
             <p className="font-semibold">Warm up with their set</p>

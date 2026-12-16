@@ -1,5 +1,8 @@
+import { cookies } from "next/headers";
 import { z } from "zod";
 
+import { auth } from "@/auth";
+import { cityBySlug } from "@/lib/concerts/cities";
 import { db } from "@/lib/db";
 import { clientKey, enforceRateLimit, limiters } from "@/lib/rate-limit";
 
@@ -23,10 +26,17 @@ export async function POST(req: Request) {
   const exists = await db.song.findUnique({ where: { id: songId }, select: { id: true } });
   if (!exists) return Response.json({ error: "Unknown song" }, { status: 404 });
 
-  // userId / city are filled in once auth (Phase 5) and city detection (Phase 4) exist
+  const session = await auth();
+  const city = (await cookies()).get("dz_city")?.value;
   await db.$transaction([
     db.song.update({ where: { id: songId }, data: { playCount: { increment: 1 } } }),
-    db.playEvent.create({ data: { songId } }),
+    db.playEvent.create({
+      data: {
+        songId,
+        userId: session?.user?.id ?? null,
+        city: city && cityBySlug(city) ? city : null, // only known city slugs, for the admin dashboard
+      },
+    }),
   ]);
   return new Response(null, { status: 204 });
 }

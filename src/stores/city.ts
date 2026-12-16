@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 import { cityBySlug, nearestCity } from "@/lib/concerts/cities";
+import { useMe } from "./me";
 
 export type DetectResult = "ok" | "denied" | "unsupported" | "far" | "error";
 
@@ -31,6 +32,7 @@ export const useCity = create<CityState>()(
         const valid = slug && cityBySlug(slug) ? slug : null;
         writeCookie(valid);
         set({ city: valid });
+        useMe.getState().syncCity(valid); // keep User.city in sync when signed in
       },
       detect: () =>
         new Promise<DetectResult>((resolve) => {
@@ -41,6 +43,7 @@ export const useCity = create<CityState>()(
               if (!c) return resolve("far");
               writeCookie(c.slug);
               set({ city: c.slug });
+              useMe.getState().syncCity(c.slug);
               resolve("ok");
             },
             (err) => resolve(err.code === err.PERMISSION_DENIED ? "denied" : "error"),

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Search } from "lucide-react";
 
+import { UserMenu } from "@/components/auth/user-menu";
 import { siteConfig } from "@/lib/site";
 import { Logo } from "./logo";
 import { NavLink } from "./nav-link";
@@ -25,6 +26,7 @@ export function SiteHeader() {
           >
             <Search className="size-5" aria-hidden />
           </Link>
+          <UserMenu />
         </div>
       </div>
     </header>

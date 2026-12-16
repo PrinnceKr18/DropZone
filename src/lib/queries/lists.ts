@@ -86,6 +86,8 @@ export type SetDetail = {
   updatedAt: Date;
   songs: SongRowData[];
   featuredArtists: { slug: string; name: string }[];
+  /** List id for curated sets (saveable); null for auto mixes */
+  listId: string | null;
 };
 
 /** A set is a curated List or, failing that, a SmartList with the same slug. */
@@ -93,6 +95,7 @@ export const getSetBySlug = cache(async (slug: string): Promise<SetDetail | null
   const list = await db.list.findUnique({
     where: { slug },
     select: {
+      id: true,
       slug: true,
       title: true,
       intro: true,
@@ -107,6 +110,7 @@ export const getSetBySlug = cache(async (slug: string): Promise<SetDetail | null
       kind: "curated",
       slug: list.slug,
       title: list.title,
+      listId: list.id,
       seoTitle: `${list.title} Songs — Non-stop Party Set`,
       intro: list.intro,
       updatedAt: list.updatedAt,
@@ -120,6 +124,7 @@ export const getSetBySlug = cache(async (slug: string): Promise<SetDetail | null
   const { songs } = await resolveSmartSongs(smart.filter);
   return {
     kind: "smart",
+    listId: null,
     slug: smart.slug,
     title: smart.title,
     seoTitle: smart.seoTitle,

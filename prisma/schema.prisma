@@ -76,17 +76,21 @@ model User {
   emailVerified DateTime?
   image         String?
   role          Role      @default(USER)
+  /// remembered city slug (e.g. "jaipur")
   city          String?
+  /// new-concert emails for followed artists/cities; one-click unsubscribe turns this off
+  emailAlerts   Boolean   @default(true)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
-  accounts    Account[]
-  sessions    Session[]
-  follows     Follow[]
-  likes       Like[]
-  savedSets   SavedSet[]
-  plays       PlayEvent[]
-  hostedRooms Room[]
+  accounts      Account[]
+  sessions      Session[]
+  follows       Follow[]
+  likes         Like[]
+  savedSets     SavedSet[]
+  plays         PlayEvent[]
+  hostedRooms   Room[]
+  notifications NotificationLog[]
 }
 
 model Account {
@@ -307,30 +311,33 @@ model Venue {
 }
 
 model Concert {
-  id        String        @id @default(cuid())
-  slug      String        @unique
-  title     String
-  startsAt  DateTime
-  endsAt    DateTime
-  venueId   String
-  posterUrl String?
+  id         String        @id @default(cuid())
+  slug       String        @unique
+  title      String
+  startsAt   DateTime
+  endsAt     DateTime
+  venueId    String
+  posterUrl  String?
   /// INR, whole rupees
-  priceMin  Int?
-  priceMax  Int?
+  priceMin   Int?
+  priceMax   Int?
   /// always an OFFICIAL seller URL — we never sell tickets ourselves
-  ticketUrl String
-  status    ConcertStatus @default(UPCOMING)
+  ticketUrl  String
+  status     ConcertStatus @default(UPCOMING)
   /// seed/sample data — rendered with a DEMO badge, never presented as real
-  isDemo    Boolean       @default(false)
+  isDemo     Boolean       @default(false)
+  /// set by the daily notify cron once followers have been emailed
+  notifiedAt DateTime?
   /// which EventSource created it ("admin" now; external API later)
-  source    String        @default("admin")
-  sourceId  String?
-  createdAt DateTime      @default(now())
-  updatedAt DateTime      @updatedAt
+  source     String        @default("admin")
+  sourceId   String?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
 
-  venue   Venue           @relation(fields: [venueId], references: [id], onDelete: Restrict)
-  artists ConcertArtist[]
-  genres  ConcertGenre[]
+  venue         Venue             @relation(fields: [venueId], references: [id], onDelete: Restrict)
+  notifications NotificationLog[]
+  artists       ConcertArtist[]
+  genres        ConcertGenre[]
 
   @@unique([source, sourceId])
   @@index([startsAt])
@@ -369,6 +376,7 @@ model Follow {
   id        String   @id @default(cuid())
   userId    String
   artistId  String?
+  /// city slug (e.g. "jaipur") — see src/lib/concerts/cities.ts
   city      String?
   createdAt DateTime @default(now())
 
@@ -402,6 +410,19 @@ model SavedSet {
   list List @relation(fields: [listId], references: [id], onDelete: Cascade)
 
   @@id([userId, listId])
+}
+
+/// One email per (user, concert) — makes the notify cron idempotent and retry-safe
+model NotificationLog {
+  userId    String
+  concertId String
+  sentAt    DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  concert Concert @relation(fields: [concertId], references: [id], onDelete: Cascade)
+
+  @@id([userId, concertId])
+  @@index([concertId])
 }
 
 /// One row per play — powers "recently played", plays/day and top cities
