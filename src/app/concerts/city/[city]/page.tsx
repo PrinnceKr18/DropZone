@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { ConcertBrowser } from "@/components/concerts/concert-browser";
+import { ConcertListFallback } from "@/components/concerts/concert-list-fallback";
 import { RememberCity } from "@/components/concerts/remember-city";
 import { FollowButton } from "@/components/library/follow-button";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -85,7 +86,7 @@ export default async function CityConcertsPage({ params }: Props) {
 
       {concerts.length > 0 && (
         <div className="mt-8">
-          <Suspense fallback={null}>
+          <Suspense fallback={<ConcertListFallback concerts={concerts} />}>
             <ConcertBrowser
               concerts={concerts}
               genres={genres}

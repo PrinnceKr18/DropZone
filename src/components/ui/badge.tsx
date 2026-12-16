@@ -13,7 +13,7 @@ const badgeVariants = cva(
         og: "border-neon-pink/60 text-neon-pink",
         trending: "border-transparent bg-neon-pink text-ink",
         warning: "border-transparent bg-amber-400 text-ink",
-        danger: "border-transparent bg-destructive text-white",
+        danger: "border-transparent bg-destructive text-background",
         muted: "border-border text-muted-foreground",
         demo: "border-dashed border-amber-300/70 text-amber-200",
       },

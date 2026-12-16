@@ -34,13 +34,15 @@ export default async function SongsPage() {
         Pick a set and hit play — every song starts at its hook and flows into the next.
       </p>
 
-      <section
-        aria-label="Curated sets"
-        className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5"
-      >
-        {curated.map((s) => (
-          <SetCard key={s.slug} set={s} />
-        ))}
+      <section aria-labelledby="curated-sets" className="mt-8">
+        <h2 id="curated-sets" className="sr-only">
+          Curated sets
+        </h2>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
+          {curated.map((s) => (
+            <SetCard key={s.slug} set={s} />
+          ))}
+        </div>
       </section>
 
       {smart.length > 0 && (

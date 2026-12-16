@@ -27,7 +27,7 @@ export function ConcertCard({ concert }: { concert: CardConcert }) {
       href={`/concerts/${concert.slug}`}
       className={cn(
         "flex gap-4 rounded-xl border border-border bg-card p-4 transition-colors hover:border-neon-cyan/60",
-        cancelled && "opacity-60",
+        cancelled && "border-dashed bg-card/40",
       )}
     >
       <div className="grid w-14 shrink-0 place-items-center self-start rounded-lg bg-secondary py-2 text-center">

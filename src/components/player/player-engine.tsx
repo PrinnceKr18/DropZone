@@ -363,26 +363,37 @@ export function PlayerEngine() {
   const side = usePlayer((s) => s.stageSide);
 
   useEffect(() => {
-    // Rehydrate persisted queue/settings on the client only (avoids SSR mismatch).
-    void usePlayer.persist.rehydrate();
     const engine = new Engine([deckA.current!, deckB.current!], setActive);
     let cancelled = false;
-    engine
-      .init()
-      .then(() => {
-        if (cancelled) return;
-        registerEngine({
-          load: (s, r) => void engine.load(s, r),
-          play: () => engine.play(),
-          pause: () => engine.pause(),
-          seek: (sec) => engine.seek(sec),
-          applyVolume: () => engine.applyVolume(),
-        });
-        const st = usePlayer.getState();
-        const cur = st.queue[st.index];
-        if (cur) void engine.load(cur, "resume");
-      })
-      .catch(() => setFailed(true));
+    // The YouTube API (~1 MB of third-party script) is fetched on first use, not on every
+    // page view: `load`/`play` start it, everything else is a no-op until it is running.
+    let started: Promise<boolean> | null = null;
+    const start = () =>
+      (started ??= engine.init().then(
+        () => !cancelled,
+        () => {
+          if (!cancelled) setFailed(true);
+          return false;
+        },
+      ));
+    const whenStarted = (fn: () => void) => void start().then((ok) => ok && fn());
+    const ifStarted = (fn: () => void) => {
+      if (started) void started.then((ok) => ok && fn());
+    };
+    registerEngine({
+      load: (s, r) => whenStarted(() => void engine.load(s, r)),
+      play: () => whenStarted(() => engine.play()),
+      pause: () => ifStarted(() => engine.pause()),
+      seek: (sec) => ifStarted(() => engine.seek(sec)),
+      applyVolume: () => ifStarted(() => engine.applyVolume()),
+    });
+    // Rehydrate the persisted queue/settings on the client only (avoids SSR mismatch);
+    // a restored queue cues its current song, which starts the engine.
+    void Promise.resolve(usePlayer.persist.rehydrate()).then(() => {
+      const st = usePlayer.getState();
+      const cur = st.queue[st.index];
+      if (cur && !cancelled) whenStarted(() => void engine.load(cur, "resume"));
+    });
     return () => {
       cancelled = true;
       registerEngine(null);

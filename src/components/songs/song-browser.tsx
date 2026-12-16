@@ -144,6 +144,7 @@ export function SongBrowser({
             className="h-11"
             aria-expanded={panelOpen}
             aria-controls="filter-panel"
+            aria-label={count > 0 ? `Filters (${count} active)` : "Filters"}
             onClick={() => setPanelOpen((o) => !o)}
           >
             <SlidersHorizontal aria-hidden />

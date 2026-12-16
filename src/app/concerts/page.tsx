@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { ConcertBrowser } from "@/components/concerts/concert-browser";
+import { ConcertListFallback } from "@/components/concerts/concert-list-fallback";
 import { CITIES } from "@/lib/concerts/cities";
 import { getUpcomingConcerts } from "@/lib/queries/concerts";
 import { getGenreTree } from "@/lib/queries/genres";
@@ -32,7 +33,7 @@ export default async function ConcertsPage() {
       </p>
 
       <div className="mt-8">
-        <Suspense fallback={<p className="text-muted-foreground">Loading concerts…</p>}>
+        <Suspense fallback={<ConcertListFallback concerts={concerts} />}>
           <ConcertBrowser concerts={concerts} genres={genres} artists={artists} />
         </Suspense>
       </div>

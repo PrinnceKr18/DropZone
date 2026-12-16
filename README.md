@@ -16,7 +16,8 @@ npm run db:seed                  # idempotent — safe to re-run
 npm run dev                      # http://localhost:3000
 ```
 
-Other scripts: `npm run build`, `npm run lint`, `npm run typecheck`, `npm run format`, `npm run db:studio`.
+Other scripts: `npm run build`, `npm run lint`, `npm run typecheck`, `npm run format`, `npm run db:studio`,
+`npm test`, `npm run test:e2e`.
 
 ## Accounts & email
 
@@ -62,6 +63,48 @@ Other scripts: `npm run build`, `npm run lint`, `npm run typecheck`, `npm run fo
   DEMO badge, `example.com` ticket links). Dates are relative to when you seed.
 - `youtube-ids.json` — map `songKey → 11-char YouTube id` of the **official** upload. Empty by default;
   songs without an id can't be played until one is added here or in the admin panel.
+
+## Tests
+
+```bash
+npm test                         # Vitest: pure logic (filters, rooms, CSV planner, parsers…)
+npx playwright install chromium  # once
+npm run build && npm run test:e2e
+```
+
+`test:e2e` starts `next start -p 3123` against your `DATABASE_URL` (seed it first) and runs every spec
+on desktop Chrome and a Pixel 7 viewport. Each test fails on any browser console error and on serious
+or critical axe (WCAG 2.1 AA) violations. Point it at a deployed site with
+`E2E_BASE_URL=https://… npm run test:e2e`.
+
+## SEO
+
+- `sitemap.xml` lists public pages only: songs, sets with 5+ songs, genres, artists, city pages and
+  upcoming **non-demo** concerts. Demo concerts are `noindex` and carry no JSON-LD.
+- `robots.txt` blocks `/admin`, `/api/`, `/me`, `/signin`, rooms and shared sets. On Vercel preview
+  deployments it blocks everything.
+- Open Graph images are generated per song and per concert (`opengraph-image.tsx`); the favicon,
+  apple icon and web manifest come from the same monogram.
+
+## Deploy to Vercel
+
+1. **Neon:** create a project. Copy the pooled string (host has `-pooler`) into `DATABASE_URL` and
+   the direct one into `DIRECT_URL`.
+2. **Migrate and seed** from your machine, with both variables set to production:
+   `npm run db:deploy && npm run db:seed`. Do this once. The seed refuses to run again after an
+   admin exists unless `SEED_RESET=1`, because it rewrites the catalogue.
+3. **Vercel:** import the GitHub repository (framework: Next.js; the defaults are fine). Add every
+   variable from `.env.example` for Production. Set `NEXT_PUBLIC_SITE_URL` and `AUTH_URL` to the
+   real domain, and set `AUTH_SECRET` and `CRON_SECRET` to fresh random strings.
+4. **Google OAuth:** add `https://<domain>/api/auth/callback/google` as an authorised redirect URI.
+5. **Resend:** verify the sending domain used in `EMAIL_FROM`.
+6. Deploy, sign in once, then run `npm run admin:grant -- you@example.com` against the production DB.
+7. **Later schema changes:** run `npm run db:deploy` against production _before_ promoting the
+   deploy that needs them. The build deliberately doesn't migrate, so preview builds can never
+   touch the production schema.
+
+`vercel.json` schedules the daily notification cron (`/api/cron/notify`, 09:00 IST). Vercel sends
+`CRON_SECRET` as its bearer token. Hobby plans allow one daily cron, which is all this uses.
 
 ## Design notes
 
